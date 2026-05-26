@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>SecureVault | Dark Mode • Secure File Manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-container">
+  <div class="header">
+    <div class="logo-area">
+      <h1>🔐 SecureVault</h1>
+      <p>Your private vault</p>
+    </div>
+    <div class="header-actions">
+      <div class="stats" id="statsDisplay">0 files • 0 KB</div>
+    </div>
+  </div>
+
+  <!-- Setup Password Panel (First time user) -->
+  <div id="setupPanel" style="display: none;">
+    <div class="auth-card">
+      <div class="auth-header">
+        <span>✨</span>
+        <h2>Create Your Master Password</h2>
+      </div>
+      <p class="auth-desc">Set a password and security question to protect your vault.</p>
+      <div class="auth-input-group">
+        <input type="password" id="setupPassword" placeholder="Enter your password" autocomplete="off">
+      </div>
+      <div class="auth-input-group">
+        <input type="password" id="confirmPassword" placeholder="Confirm your password" autocomplete="off">
+      </div>
+      <div class="auth-input-group">
+        <input type="text" id="securityQuestion" placeholder="Security Question (e.g., What is your favorite place?)" autocomplete="off" value="What is your favorite place?">
+      </div>
+      <div class="auth-input-group">
+        <input type="text" id="securityAnswer" placeholder="Your Answer" autocomplete="off">
+      </div>
+      <button id="setupBtn" class="auth-btn">🔐 Create Vault & Continue</button>
+      <div class="auth-hint">⚠️ Remember your password and security answer! You'll need them for recovery.</div>
+    </div>
+  </div>
+
+  <!-- Unlock Panel (Returning user) -->
+  <div id="unlockPanel" style="display: none;">
+    <div class="auth-card">
+      <div class="auth-header">
+        <span>🔒</span>
+        <h2>Enter Your Password</h2>
+      </div>
+      <p class="auth-desc">Welcome back! Enter your password to access your documents.</p>
+      <div class="auth-input-group">
+        <input type="password" id="unlockPassword" placeholder="Your master password" autocomplete="off">
+      </div>
+      <button id="unlockBtn" class="auth-btn">🔓 Unlock Vault</button>
+      <button id="forgotPasswordBtn" class="reset-btn" style="margin-top: 1rem;">🔑 Forgot Password? (Recovery)</button>
+      <button id="resetVaultBtn" class="reset-btn danger">🗑️ Full Reset (Delete All Files & Password)</button>
+      <div class="auth-hint">Enter the password you created during first setup.</div>
+    </div>
+  </div>
+
+  <!-- Password Recovery Panel -->
+  <div id="recoveryPanel" style="display: none;">
+    <div class="auth-card">
+      <div class="auth-header">
+        <span>🔑</span>
+        <h2>Password Recovery</h2>
+      </div>
+      <p class="auth-desc" id="recoveryQuestionText">Answer your security question to reset your password (your files will be preserved).</p>
+      <div class="auth-input-group">
+        <input type="text" id="recoveryAnswer" placeholder="Your answer" autocomplete="off">
+      </div>
+      <button id="recoverBtn" class="auth-btn">Recover & Reset Password</button>
+      <button id="backToLoginBtn" class="reset-btn">← Back to Login</button>
+      <div class="auth-hint" id="recoveryHint"></div>
+    </div>
+  </div>
+
+  <!-- Main Content (Hidden until authentication) -->
+  <div id="mainContent" style="display: none;">
+    <div class="upload-card">
+      <div class="upload-header">
+        <span>⬆️</span>
+        <h2>Upload important document</h2>
+      </div>
+      <div class="drop-zone" id="dropZone">
+        <p>📂 Drag & drop file here or</p>
+        <label for="fileInput" class="file-input-label">
+          📎 Browse files
+        </label>
+        <input type="file" id="fileInput" multiple>
+        <div class="upload-info">Supports any file type (max 25MB per file). Password required for preview, download & delete.</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="Search by filename...">
+      </div>
+      <div class="action-buttons">
+        <button class="btn-secondary" id="refreshBtn">⟳ Refresh</button>
+        <button class="btn-secondary" id="lockBtn">🔒 Lock Vault</button>
+      </div>
+    </div>
+
+    <div class="files-section">
+      <div class="files-header">
+        <h3>📄 Your secure files</h3>
+        <span id="resultCount"></span>
+      </div>
+      <div id="fileGridContainer" class="file-grid">
+        <!-- dynamic file cards will appear here -->
+      </div>
+    </div>
+    <div class="footer-note">
+      ⚡ All actions (preview, download, delete) require your master password.<br>
+      <strong>Security first:</strong> Your password and security answer are stored locally. Reset password keeps your files safe.
+    </div>
+  </div>
+</div>
+
+<!-- Password Prompt Modal for actions -->
+<div id="passwordPromptModal" class="modal">
+  <div class="modal-content" style="max-width: 400px;">
+    <div class="modal-header">
+      <h3>🔐 Password Required</h3>
+      <span class="modal-close-prompt">&times;</span>
+    </div>
+    <div class="modal-body" style="flex-direction: column; gap: 1rem;">
+      <p id="actionMessage" style="color: var(--text-secondary);">Enter your vault password to continue:</p>
+      <input type="password" id="actionPassword" placeholder="Your master password" style="width: 100%; padding: 0.8rem; border-radius: 2rem; border: 1px solid var(--border-color); outline: none; background: var(--bg-elevated); color: var(--text-primary);">
+      <div style="display: flex; gap: 0.8rem; justify-content: center; margin-top: 0.5rem;">
+        <button id="confirmActionBtn" class="auth-btn" style="background: var(--primary);">Confirm</button>
+        <button id="cancelActionBtn" class="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Preview Modal -->
+<div id="previewModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="previewFileName">Document Preview</h3>
+      <span class="modal-close">&times;</span>
+    </div>
+    <div class="modal-body" id="previewBody">
+      <div class="preview-loading">Loading preview...</div>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
